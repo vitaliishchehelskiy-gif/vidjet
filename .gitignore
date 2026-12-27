@@ -1,0 +1,4 @@
+# Рабочие файлы проверки виджета
+widget/*
+!widget/widget.js
+!widget/widget.json
