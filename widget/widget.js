@@ -34,8 +34,12 @@ const daysFrom = (first, n) => Array.from({ length: n }, (_, i) => first + i);
 const weekOf = (day, firstWeekday = 0) => daysFrom(day - (partsOf(day).weekday - firstWeekday + 7) % 7, 7);
 const monthGrid = (year, month, firstWeekday = 0) => { const first = weekOf(dayAt(year, month, 1), firstWeekday)[0], weeks = Math.ceil((dayAt(year, month + 1, 1) - first) / 7); return Array.from({ length: weeks }, (_, w) => daysFrom(first + w * 7, 7).map(day => ({ day, n: partsOf(day).n, inMonth: partsOf(day).month === (month + 11) % 12 + 1 }))); };
 
-const RU = "ru-RU", INK = "#FFFFFF", SOFT = "#FFFFFFD0", SUN = "#FFD15C", WELL = "#FFFFFF2E";
-const GROUND = { day: { light: "#1557A8", dark: "#0E3566" }, night: { light: "#14284F", dark: "#0B2038" } };
+// Матовый металл: серебро в светлом режиме, графит в тёмном. Пластины матового стекла с тонкой светлой кромкой.
+const P = (light, dark) => ({ light, dark });
+const RU = "ru-RU", INK = P("#15171A", "#F5F6F7"), SOFT = P("#15171AC4", "#F5F6F7C4"), PAPER = P("#F7F8F9", "#1A1C1F");
+const METAL = { linear: [P("#EEEFF1", "#3B3E43"), P("#CDD0D4", "#24262A"), P("#DEE0E3", "#2F3236"), P("#BFC3C8", "#141518")], from: "topLeading", to: "bottomTrailing" };
+const GLASS = { linear: [P("#FFFFFFA6", "#FFFFFF2B"), P("#FFFFFF52", "#FFFFFF12")], from: "top", to: "bottom" }, EDGE = { color: P("#FFFFFFB3", "#FFFFFF33"), width: 1 };
+const glass = (height, ...kids) => VStack({ spacing: 0, height, maxWidth: "infinity", margin: { horizontal: height > 260 ? 0 : -4 }, padding: { horizontal: 4, vertical: 6 }, background: GLASS, cornerRadius: 16, border: EDGE }, kids);
 const t = (s, font, weight = "regular", o = {}) => Text(String(s), { font, weight, color: INK, lineLimit: 1, ...o });
 const soft = (s, font = 13, o = {}) => t(s, font, "regular", { color: SOFT, ...o });
 
@@ -82,14 +86,13 @@ widget = {
   timeline(ctx) { const d = new Date(ctx.now); return Array.from({ length: 6 }, (_, i) => ({ at: new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours() + i + 1).getTime() + 1000, state: {} })); },
   render(ctx) {
     const f = ctx.family, H = ctx.height, w = ctx.state.w, now = nowOf(ctx), zone = ctx.timeZone, today = dayOf(ctx.now, zone), p = partsOf(today);
-    const h24 = +formatOf("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: zone }).format(new Date(ctx.now)), ground = GROUND[(now ? now.day : h24 >= 7 && h24 < 20) ? "day" : "night"];
-    const root = { containerBackground: { linear: [ground, ground] }, tint: SUN, color: INK, design: "rounded", padding: 4, ...FULL };
+    const root = { containerBackground: METAL, tint: INK, color: INK, design: "rounded", padding: 4, ...FULL };
     const clockText = formatOf(ctx.units.hours === 12 ? "en-US" : "en-GB", { hour: "numeric", minute: "2-digit", timeZone: zone }).format(new Date(ctx.now)).replace(/\s?[AP]M/, "");
     const clock = font => Text(clockText, { liveClock: zone, font, weight: "bold", color: INK, lineLimit: 1, minScale: 0.6, accentable: true, ...LEFT });
     const date = sayDay(today, RU, f === "small" ? { weekday: "short", day: "numeric", month: "short" } : { day: "numeric", month: "long" });
-    const sky = (h, size = 17) => skyGlyph(kindOf(h.code), size, INK, SUN, "#9AD8FF", h.day === false);
-    const spotify = Link("https://open.spotify.com/", Icon("music-notes", { style: "fill", font: 17, color: INK, label: "Открыть Spotify", width: 36, height: 36, background: WELL, clip: "circle" }));
-    const wide = Link("https://open.spotify.com/", HStack({ spacing: 6, height: 40, maxWidth: "infinity", background: INK, clip: "capsule" }, Icon("music-notes", { style: "fill", font: 17, color: ground }), t("Spotify", 15, "semibold", { color: ground })));
+    const sky = (h, size = 17) => skyGlyph(kindOf(h.code), size, INK, INK, SOFT, h.day === false);
+    const spotify = Link("https://open.spotify.com/", Icon("music-notes", { style: "fill", font: 17, color: INK, label: "Открыть Spotify", width: 36, height: 36, background: GLASS, clip: "circle", border: EDGE }));
+    const wide = Link("https://open.spotify.com/", HStack({ spacing: 6, height: 40, maxWidth: "infinity", background: INK, clip: "capsule" }, Icon("music-notes", { style: "fill", font: 17, color: PAPER }), t("Spotify", 15, "semibold", { color: PAPER })));
     const refresh = Button({ action: "refresh" }, Icon("arrow-clockwise", { label: "Обновить погоду", font: 17, color: SOFT, width: 32, height: 32, frameAlign: "topTrailing" }));
     const one = { minScale: 0.7, ...LEFT }, typed = ctx.state.place.includes(", ");   // город из настроек: с областью или страной, в 2 строки
     const placeLine = now ? soft(ctx.state.place || "Здесь", 13, { ...one, lineLimit: typed ? 2 : 1 }) : null;
@@ -105,27 +108,27 @@ widget = {
     const top = own => HStack({ align: "top", spacing: 8, height: 66, maxWidth: "infinity" }, VStack({ align: "leading", spacing: 2, ...LEFT }, soft(date, 15, one), clock(34)), weather,
       HStack({ align: "top", spacing: own ? 8 : 0 }, own ? spotify : null, refresh));
 
-    // Сегодня стоит в белом круге, выходные чуть тише
+    // Сегодня стоит в залитом круге, выходные чуть тише
     const cell = (day, n, size, shown = true) => ZStack({ maxWidth: "infinity", height: size }, day === today ? Circle({ fill: INK, width: size, height: size }) : null,
-      t(n, 13, day === today ? "bold" : "regular", { color: day === today ? ground : [0, 6].includes(partsOf(day).weekday) ? SOFT : INK, monospacedDigit: true, hidden: !shown }));
+      t(n, 13, day === today ? "bold" : "regular", { color: day === today ? PAPER : [0, 6].includes(partsOf(day).weekday) ? SOFT : INK, monospacedDigit: true, hidden: !shown }));
     const heads = HStack({ spacing: 0, height: 16 }, weekOf(today, 1).map(day => soft(sayDay(day, RU, { weekday: "short" }), 13, { maxWidth: "infinity" })));
     if (f === "medium") return VStack({ ...root, spacing: 0 }, top(true), Spacer({ minLength: 0 }), heads, HStack({ spacing: 0 }, weekOf(today, 1).map(day => cell(day, partsOf(day).n, 26))));
 
-    const month = height => { const grid = monthGrid(p.year, p.month, 1), row = (height - 16) / grid.length, size = Math.min(34, Math.floor(row) - 1);
-      return VStack({ spacing: 0, height }, heads, grid.map(week => HStack({ spacing: 0, height: row }, week.map(c => cell(c.day, c.n, size, c.inMonth))))); };
+    const month = outer => { const height = outer - 12, grid = monthGrid(p.year, p.month, 1), row = (height - 16) / grid.length, size = Math.min(34, Math.floor(row) - 1);
+      return glass(outer, heads, grid.map(week => HStack({ spacing: 0, height: row }, week.map(c => cell(c.day, c.n, size, c.inMonth))))); };
     const hour = ms => formatOf(ctx.units.hours === 12 ? "en-US" : "en-GB", ctx.units.hours === 12 ? { hour: "numeric", timeZone: w.zone ?? zone } : { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: w.zone ?? zone }).format(new Date(ms)).replace(/\s/, "");
     const next = w ? w.hours.filter(h => h.at > ctx.now).slice(0, 6) : [];
     const strip = next.length ? HStack({ spacing: 0, height: 58, maxWidth: "infinity" }, next.map(h => VStack({ spacing: 2, maxWidth: "infinity" }, soft(hour(h.at)), ZStack({ height: 21 }, sky(h)), t(deg(h.temp), 13, "semibold"))))
       : HStack({ spacing: 8, height: 58, maxWidth: "infinity" }, Icon("cloud", { font: 28, style: "fill", color: SOFT, label: "Погода" }), soft("Здесь будут ближайшие часы", 13));
-    if (f === "large") return VStack({ ...root, spacing: 0 }, top(true), Spacer({ height: 14 }), month(H - 40 - 66 - 28 - 58), Spacer({ height: 14 }), strip);
+    if (f === "large") return VStack({ ...root, spacing: 0 }, top(true), Spacer({ height: 10 }), month(H - 32 - 66 - 20 - 70 - 8), Spacer({ height: 10 }), glass(70, strip));
 
     const zoneDay = w ? dayOf(ctx.now, w.zone ?? zone) : 0;
     const days = w ? w.days.map(d => ({ ...d, day: dayOf(d.at, w.zone ?? zone) })).filter(d => d.day > zoneDay).slice(0, 4) : [];
     const list = days.length ? List({ id: "days", spacing: 0 }, days.map(d => HStack({ spacing: 8, height: 32, maxWidth: "infinity" }, t(sayDay(d.day, RU, { weekday: "long" }), 15, "semibold", LEFT), ZStack({ width: 26 }, sky(d)),
       soft(deg(d.lo), 15, { width: 40, frameAlign: "trailing", monospacedDigit: true }), t(deg(d.hi), 15, "semibold", { width: 40, frameAlign: "trailing", monospacedDigit: true }))))
       : VStack({ spacing: 8, ...FULL }, soft("Здесь будет прогноз по дням", 13));
-    if (f === "extraWide") return HStack({ ...root, spacing: 32 }, VStack({ ...FULL }, month(H - 40)), VStack({ spacing: 0, ...FULL }, top(false), Spacer({ height: 10 }), strip, Spacer({ height: 8 }), VStack({ height: 128 }, list), Spacer({ minLength: 8 }), wide));
-    return VStack({ ...root, spacing: 0 }, top(false), Spacer({ height: 14 }), month(H - 40 - 66 - 58 - 128 - 40 - 54), Spacer({ height: 14 }), strip, Spacer({ height: 14 }), VStack({ height: 128 }, list), Spacer({ height: 12 }), wide);
+    if (f === "extraWide") return HStack({ ...root, spacing: 32 }, VStack({ ...FULL }, month(H - 40)), VStack({ spacing: 0, ...FULL }, top(false), Spacer({ height: 4 }), glass(70, strip), Spacer({ height: 4 }), VStack({ height: 128 }, list), Spacer({ minLength: 0 }), wide));
+    return VStack({ ...root, spacing: 0 }, top(false), Spacer({ height: 10 }), month(H - 40 - 66 - 70 - 128 - 40 - 38), Spacer({ height: 10 }), glass(70, strip), Spacer({ height: 8 }), VStack({ height: 128 }, list), Spacer({ height: 10 }), wide);
   },
   extraWide: ctx => widget.render(ctx),
   lockScreen: {

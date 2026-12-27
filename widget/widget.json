@@ -1,23 +1,41 @@
-{"skill": "f578aba9.3741c9b8", "harness": "1.3", 
-  "name": "Мой день",
-  "prompt": "Мне нужен виджет для айфон с моей инфой: время, Спотифай, календарь, погода. Стиль: минимализм",
-  "look": {
-    "level": 3,
-    "style": "Window sky",
-    "idea": "Который час, какое число и что за окном",
-    "hero": "Время под датой",
-    "archetype": "number",
-    "palette": "ровный синий днём, тёмно-синий ночью, белый текст, жёлтое солнце",
-    "type": "rounded"
+{
+ "skill": "f578aba9.2f928b86",
+ "harness": "1.3",
+ "name": "Мой день",
+ "prompt": "Мне нужен виджет для айфон с моей инфой: время, Спотифай, календарь, погода. Стиль: минимализм, чёрно-бело-серый, металлическое матовое стекло",
+ "look": {
+  "level": 3,
+  "style": "Frosted metal",
+  "idea": "Который час, какое число и что за окном",
+  "hero": "Время под датой",
+  "archetype": "number",
+  "palette": "серебро и графит, матовое стекло, чёрный или белый текст, без цвета",
+  "type": "rounded"
+ },
+ "hosts": [
+  "api.open-meteo.com",
+  "geocoding-api.open-meteo.com",
+  "open.spotify.com"
+ ],
+ "location": true,
+ "settings": [],
+ "input": true,
+ "connector": null,
+ "updates": [
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": "second"
   },
-  "hosts": ["api.open-meteo.com", "geocoding-api.open-meteo.com", "open.spotify.com"],
-  "location": true,
-  "settings": [],
-  "input": true,
-  "connector": null,
-  "updates": [
-    {"kind": "clock", "origin": "inferred", "every": "second"},
-    {"kind": "clock", "origin": "inferred", "every": 60},
-    {"kind": "poll", "origin": "inferred", "minutes": 30}
-  ]
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 60
+  },
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 30
+  }
+ ]
 }
